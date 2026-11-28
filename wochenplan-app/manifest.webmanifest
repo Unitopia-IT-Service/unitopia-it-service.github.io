@@ -1,1 +1,22 @@
-{"name":"Wochenplan","short_name":"Wochenplan","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#14171f","theme_color":"#14171f","lang":"de","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+  "id": "wochenplan-app",
+  "name": "Wochenplan",
+  "short_name": "Wochenplan",
+  "description": "Persönlicher Wochenplan mit Tagesstruktur von 7 bis 22 Uhr im 15-Minuten-Raster. Auf dem Handy nur Ansicht, bearbeitet wird am PC.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14171f",
+  "theme_color": "#14171f",
+  "lang": "de",
+  "dir": "ltr",
+  "categories": ["productivity", "lifestyle"],
+  "prefer_related_applications": false,
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
