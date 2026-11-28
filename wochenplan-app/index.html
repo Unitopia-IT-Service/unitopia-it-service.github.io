@@ -161,7 +161,7 @@ var el=document.createElement("div");el.className="b";el.style.background=b.c;el
 el.style.top="calc(var(--rh)*"+b.s+")";el.style.height="calc(var(--rh)*"+(b.e-b.s)+" - 1px)";
 var t=document.createElement("b");t.textContent=b.t||"(ohne Titel)";el.appendChild(t);
 if(b.n){var n=document.createElement("span");n.textContent=b.n;el.appendChild(n)}
-var i2=document.createElement("i");i2.textContent=tm(b.s)+"–"+tm(b.e);el.appendChild(i2);
+var i2=document.createElement("i");i2.textContent=tm(b.s)+"–"+tm(b.e-1);el.appendChild(i2);
 el.addEventListener("pointerdown",function(ev){ev.stopPropagation()});
 el.addEventListener("click",function(ev){ev.stopPropagation();openDlg(b)});
 col.appendChild(el)});
@@ -176,7 +176,7 @@ var now=new Date(),nm=now.getHours()*60+now.getMinutes(),cs=Math.floor((nm-420)/
 var a=(st.weeks[key(mon(now))]||[]).filter(function(b){return b.day===dy}),el=$("now");
 var cu=a.filter(function(b){return b.s<=cs&&cs<b.e}).sort(function(x,y){return(x.e-x.s)-(y.e-y.s)})[0];
 var nx=a.filter(function(b){return b.s>cs}).sort(function(x,y){return x.s-y.s})[0];
-var s=[];if(cu)s.push("Jetzt: "+(cu.t||"Eintrag")+(cu.n?" – "+cu.n:"")+" (bis "+tm(cu.e)+")");
+var s=[];if(cu)s.push("Jetzt: "+(cu.t||"Eintrag")+(cu.n?" – "+cu.n:"")+" (bis "+tm(cu.e-1)+")");
 if(nx)s.push("Als Nächstes: "+(nx.t||"Eintrag")+" um "+tm(nx.s));
 el.style.display=s.length?"block":"none";el.textContent=s.join("   ·   ")}
 
@@ -197,7 +197,7 @@ function hideSel(){if(sel&&sel.parentNode)sel.parentNode.removeChild(sel);sel=nu
 function setCol(c){color=c;[].forEach.call($("sw").children,function(s){s.className=s.dataset.c===c?"on":""})}
 function setDays(f){[].forEach.call(document.querySelectorAll("#days input"),function(i){i.checked=f(+i.value)})}
 function fill(){
-var a="",b="";for(var i=0;i<N;i++)a+='<option value="'+i+'">'+tm(i)+'</option>';for(var j=1;j<=N;j++)b+='<option value="'+j+'">'+tm(j)+'</option>';
+var a="",b="";for(var i=0;i<N;i++)a+='<option value="'+i+'">'+tm(i)+'</option>';for(var j=0;j<N;j++)b+='<option value="'+(j+1)+'">'+tm(j)+'</option>';
 $("s").innerHTML=a;$("e").innerHTML=b;
 SH.forEach(function(n,i){var l=document.createElement("label");l.className="dchip";l.innerHTML='<input type="checkbox" value="'+i+'"><span>'+n+'</span>';$("days").appendChild(l)});
 COL.forEach(function(c){var s=document.createElement("span");s.style.background=c;s.dataset.c=c;s.onclick=function(){setCol(c)};$("sw").appendChild(s)});
