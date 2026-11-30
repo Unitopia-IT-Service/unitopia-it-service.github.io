@@ -38,6 +38,15 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .nl{position:absolute;left:0;right:0;height:2px;background:#ff3b30;z-index:3;pointer-events:none}
 .sel{position:absolute;left:0;right:0;background:rgba(79,134,247,.3);pointer-events:none}
 .hint{font-size:11px;color:var(--mut);margin-top:6px}
+#ag{display:none;padding:10px;max-width:640px;margin:0 auto}
+.card{border-left:6px solid #888;background:var(--hd);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.card .tm{font-size:12px;color:var(--mut);font-weight:600}.card .ti{font-size:17px;font-weight:700}.card .no{font-size:14px;margin-top:2px}
+.card.past{opacity:.45}.card.now{background:#1b2a4a;outline:2px solid var(--acc)}.card.next{outline:1px dashed var(--acc)}
+.badge{float:right;font-size:11px;background:var(--acc);color:#fff;border-radius:10px;padding:1px 8px}
+.empty{color:var(--mut);text-align:center;margin-top:40px}
+#vw{display:none}body.mob #vw{display:inline-block}body.ag #wsel{display:none}
+#warn{display:none;padding:8px 10px;background:#5a1d1d;color:#ffd7d7;font-size:13px}
+.hint2{font-size:11px;color:var(--mut);margin-top:6px}
 dialog{border:1px solid var(--ln2);border-radius:12px;background:var(--bg);color:var(--fg);padding:16px;width:min(380px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 fieldset{border:0;margin:0;padding:0;min-width:0}
@@ -68,12 +77,13 @@ body.pr .dc.today{background-color:transparent}body.pr .nl{display:none}
 <body>
 <div id="bar">
 <h1 id="ttl">Wochenplan</h1>
-<button id="prev">◀</button><select id="wsel"></select><button id="next">▶</button><button id="tod">Heute</button>
+<button id="prev">◀</button><select id="wsel"></select><button id="next">▶</button><button id="tod">Heute</button><button id="vw">Woche</button>
 <button id="new" class="ed pri">Neuer Wochenplan</button><button id="prt" class="ed">Drucken / PDF</button><label class="ed" style="font-size:12px"><input type="checkbox" id="bw" checked> S/W-Druck</label><button id="bk" class="ed">Sicherung</button><button id="rs" class="ed">Wiederherstellen</button><input type="file" id="rf" accept=".json,application/json" style="display:none">
 <span id="chip"></span><button id="lg">Anmelden</button>
 </div>
+<div id="warn"></div>
 <div id="now"></div>
-<div id="sc"><div id="grid"></div></div>
+<div id="sc"><div id="grid"></div><div id="ag"></div></div>
 
 <dialog id="dlg"><form method="dialog" onsubmit="return false"><fieldset id="fs">
 <label class="l">Schnellauswahl</label><div class="row" id="pre"></div>
@@ -107,7 +117,8 @@ var lo={tops:[0],h:[]},st={weeks:{},v:2},cur="",sess=null,edit=null,color=COL[0]
 function ls(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function lset(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var CK=REMOTE?"wp-cache":"wp-local",ca=ls(CK);if(ca&&ca.weeks){st=ca;mig(st);dd(st)}sess=ls("wp-sess");
-function canEdit(){return !REMOTE||!!sess}
+var MOB=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),agenda=MOB,agD=new Date(),asked=false;
+function canEdit(){return !MOB&&(!REMOTE||!!sess)}
 function pad(n){return n<10?"0"+n:""+n}
 function pk(k){var a=k.split("-");return new Date(+a[0],+a[1]-1,+a[2])}
 function key(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
@@ -130,7 +141,7 @@ var tt=document.createElement("span");tt.className="tt";tt.textContent=tm(b.s)+"
 if(b.n){var n=document.createElement("span");n.className="nn";n.textContent=b.n;el.appendChild(n)}
 if(w)el.style.width=w+"px";return el}
 function wk(){return st.weeks[cur]||(st.weeks[cur]=[])}
-function setMsg(m){$("chip").textContent=(canEdit()?"Bearbeiten":"Nur Ansicht")+(m?" · "+m:"")}
+function setMsg(m){var c=$("chip");c.textContent=(!REMOTE?"Testmodus (keine Datenbank)":canEdit()?"Bearbeiten":"Nur Ansicht")+(m?" · "+m:"");c.style.color=REMOTE?"":"#ff9f43"}
 
 /* ---------- Sync (Supabase REST) ---------- */
 async function call(m,path,body,auth,retry){
@@ -147,7 +158,11 @@ try{var r=await fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST
 if(!r.ok)throw 0;setSess(await r.json());return true}catch(e){sess=null;lset("wp-sess",null);mode();return false}}
 async function load(){if(!REMOTE)return;
 try{var r=await call("GET","wochenplan?id=eq.plan&select=data");if(!r.ok)throw 0;var a=await r.json();
-if(a[0]&&a[0].data&&a[0].data.weeks){st=a[0].data;var ch=mig(st);ch=dd(st)||ch;lset(CK,st);if(ch&&canEdit())save()}
+var rem=a[0]&&a[0].data&&a[0].data.weeks,emp=!rem||!Object.keys(rem).some(function(k){return rem[k].length});
+var lc=ls("wp-local");
+if(emp&&canEdit()&&!asked&&lc&&lc.weeks&&Object.keys(lc.weeks).some(function(k){return lc.weeks[k].length})){asked=true;
+if(confirm("In diesem Browser sind Einträge gespeichert, die noch nicht in der Datenbank sind. Jetzt in die Datenbank übernehmen?")){st=lc;mig(st);dd(st);lset("wp-local",null);save();pick();render();return}}
+if(rem){st=a[0].data;var ch=mig(st);ch=dd(st)||ch;lset(CK,st);if(ch&&canEdit())save()}
 setMsg("");pick();if(!dlg.open)render()}catch(e){setMsg("offline")}}
 function save(){lset(CK,st);if(!REMOTE)return;clearTimeout(pt);setMsg("speichert …");
 pt=setTimeout(async function(){try{var r=await call("PATCH","wochenplan?id=eq.plan",{data:st,updated_at:new Date().toISOString()},true);if(!r.ok)throw 0;setMsg("gespeichert ✓")}catch(e){setMsg("Speichern fehlgeschlagen!")}},500)}
@@ -157,7 +172,26 @@ function pick(){
 var ks=Object.keys(st.weeks).sort(),w=key(mon(new Date()));
 if(cur&&(st.weeks[cur]||ks.length===0))return;
 if(st.weeks[w])cur=w;else{var up=ks.filter(function(k){return k>w})[0];cur=up||ks[ks.length-1]||C.START||w}}
+function renderAg(){
+var d=agD,dy=(d.getDay()+6)%7,now=new Date(),isT=key(d)===key(now),cs=Math.floor((now.getHours()*60+now.getMinutes()-420)/15);
+var a=(st.weeks[key(mon(d))]||[]).filter(function(x){return x.day===dy}).sort(function(x,y){return x.s-y.s||x.e-y.e});
+$("grid").style.display="none";var ag=$("ag");ag.style.display="block";ag.innerHTML="";$("now").style.display="none";
+$("ttl").textContent=DAYS[dy]+" "+fd(d,1)+(isT?" (heute)":"");
+$("wsel").innerHTML="";
+if(!a.length){ag.innerHTML='<div class="empty">Keine Einträge für diesen Tag.</div>';return}
+var nf=false,target=null;
+a.forEach(function(b){var c=document.createElement("div"),cl="card",bd="";c.style.borderLeftColor=b.c;
+if(isT){if(b.s<=cs&&cs<b.e){cl+=" now";bd="Jetzt"}else if(b.e<=cs)cl+=" past";else if(!nf){nf=true;cl+=" next";bd="Als Nächstes"}}
+c.className=cl;if(bd){var s1=document.createElement("span");s1.className="badge";s1.textContent=bd;c.appendChild(s1)}
+var t1=document.createElement("div");t1.className="tm";t1.textContent=tm(b.s)+" – "+tm(b.e)+" Uhr";c.appendChild(t1);
+var t2=document.createElement("div");t2.className="ti";t2.textContent=b.t||"(ohne Titel)";c.appendChild(t2);
+if(b.n){var t3=document.createElement("div");t3.className="no";t3.textContent=b.n;c.appendChild(t3)}
+if(bd&&!target)target=c;ag.appendChild(c)});
+if(firstScroll&&target){firstScroll=false;setTimeout(function(){target.scrollIntoView({block:"center"})},50)}}
 function render(){
+document.body.classList.toggle("ag",agenda);
+if(agenda){renderAg();return}
+$("grid").style.display="";$("ag").style.display="none";
 var m0=pk(cur),todayK=key(new Date()),now=new Date(),nm=now.getHours()*60+now.getMinutes();
 $("ttl").textContent="Wochenplan "+fd(m0)+"–"+fd(addD(m0,6),1)+" (KW "+kw(m0)+")";
 document.title="Wochenplan "+fd(m0)+"–"+fd(addD(m0,6),1);
@@ -251,10 +285,11 @@ $("dwe").onclick=function(){setDays(function(v){return v>4})};
 
 /* ---------- Navigation, Login ---------- */
 function go(k){cur=k;render()}
-$("prev").onclick=function(){go(key(addD(pk(cur),-7)))};
-$("next").onclick=function(){go(key(addD(pk(cur),7)))};
+$("prev").onclick=function(){if(agenda){agD=addD(agD,-1);firstScroll=true;render()}else go(key(addD(pk(cur),-7)))};
+$("next").onclick=function(){if(agenda){agD=addD(agD,1);firstScroll=true;render()}else go(key(addD(pk(cur),7)))};
 $("wsel").onchange=function(){go(this.value)};
-$("tod").onclick=function(){firstScroll=true;go(key(mon(new Date())))};
+$("tod").onclick=function(){firstScroll=true;if(agenda){agD=new Date();render()}else go(key(mon(new Date())))};
+$("vw").onclick=function(){if(agenda){cur=key(mon(agD));agenda=false}else{agD=key(mon(new Date()))===cur?new Date():pk(cur);agenda=true}$("vw").textContent=agenda?"Woche":"Tag";firstScroll=true;render()};
 $("new").onclick=function(){
 var ks=Object.keys(st.weeks).sort(),last=ks[ks.length-1]||cur,nk=key(addD(pk(last),7));
 if(st.weeks[nk]&&st.weeks[nk].length){go(nk);return}
@@ -272,7 +307,9 @@ window.addEventListener("beforeprint",function(){var b=document.body;b.classList
 var z=Math.min(1077/1120,740/(lo.tops[N]+96));b.style.setProperty("--pz",Math.max(.3,z).toFixed(3))});
 window.addEventListener("afterprint",function(){document.body.classList.remove("pr","bw");document.body.style.removeProperty("--pz");render()});
 var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){if(!dlg.open&&!drag&&!document.body.classList.contains("pr"))render()},250)});
-function mode(){document.body.classList.toggle("can",canEdit());$("lg").style.display=REMOTE?"":"none";$("lg").textContent=sess?"Abmelden":"Anmelden";setMsg("")}
+function mode(){document.body.classList.toggle("can",canEdit());document.body.classList.toggle("mob",MOB);
+var w=$("warn");w.style.display=REMOTE?"none":"block";w.textContent="Keine Datenbank verbunden: In config.js fehlen die Supabase-Werte. Änderungen vom PC erscheinen deshalb nicht auf dem Handy.";
+$("lg").style.display=(REMOTE&&!MOB)?"":"none";$("lg").textContent=sess?"Abmelden":"Anmelden";setMsg("")}
 $("lg").onclick=function(){if(sess){sess=null;lset("wp-sess",null);mode();load();return}$("lerr").textContent="";$("ldlg").showModal()};
 $("lcx").onclick=function(){$("ldlg").close()};
 $("lok").onclick=async function(){
@@ -283,7 +320,7 @@ if(!r.ok)throw 0;setSess(await r.json());$("pw").value="";$("ldlg").close();mode
 fill();mode();pick();render();load();
 setInterval(function(){if(!dlg.open&&!drag)render()},60000);
 function poll(){if(REMOTE&&!canEdit()&&document.visibilityState==="visible")load()}
-setInterval(poll,30000);document.addEventListener("visibilitychange",poll);
+setInterval(poll,10000);document.addEventListener("visibilitychange",poll);
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
 </script>
