@@ -52,12 +52,16 @@ dialog input[type=text],dialog input[type=email],dialog input[type=password],dia
 .sw span.on{border-color:#fff}
 .act{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
 @page{size:A4 landscape;margin:6mm}
-@media print{#bar button,#bar select,#chip,#now{display:none!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{#bar button,#bar select,#bar label,#chip,#now{display:none!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 body.pr{--bg:#fff;--fg:#000;--ln:#ccc;--ln2:#888;--hd:#eee;--mut:#333;color-scheme:light;display:block;height:auto;width:1120px;zoom:var(--pz,1);padding:0;font-size:9px}
 body.pr #bar{padding:0 0 4px;border:0}body.pr #bar h1{font-size:14px}
 body.pr #sc{overflow:visible}body.pr #grid{min-width:0;grid-template-columns:48px repeat(7,1fr)}
 body.pr .h{position:static;padding:3px;font-size:10px;color:#000}body.pr .tc{position:relative;left:auto}
 body.pr .tl{font-size:7.5px}body.pr .b{font-size:9px;padding:1px 3px}body.pr .b .nn{font-size:8px}body.pr .b .tt{font-size:7.5px}
+body.pr.bw{--ln:#aaa;--ln2:#000}
+body.pr.bw .b{background:color-mix(in srgb,var(--col) 12%,#fff)!important;color:#000!important;border:1px solid #000;border-left:5px solid #000}
+body.pr.bw .b b{font-size:10px}body.pr.bw .b .tt{opacity:1;font-size:8px}body.pr.bw .b .nn{font-size:9px}
+body.pr.bw .h{background:#fff;border-bottom:2px solid #000}
 body.pr .dc.today{background-color:transparent}body.pr .nl{display:none}
 </style>
 </head>
@@ -65,7 +69,7 @@ body.pr .dc.today{background-color:transparent}body.pr .nl{display:none}
 <div id="bar">
 <h1 id="ttl">Wochenplan</h1>
 <button id="prev">◀</button><select id="wsel"></select><button id="next">▶</button><button id="tod">Heute</button>
-<button id="new" class="ed pri">Neuer Wochenplan</button><button id="prt" class="ed">Drucken / PDF</button>
+<button id="new" class="ed pri">Neuer Wochenplan</button><button id="prt" class="ed">Drucken / PDF</button><label class="ed" style="font-size:12px"><input type="checkbox" id="bw" checked> S/W-Druck</label><button id="bk" class="ed">Sicherung</button><button id="rs" class="ed">Wiederherstellen</button><input type="file" id="rf" accept=".json,application/json" style="display:none">
 <span id="chip"></span><button id="lg">Anmelden</button>
 </div>
 <div id="now"></div>
@@ -120,7 +124,7 @@ a.forEach(function(b){if(cl.length&&b.s>=ce)flush();cl.push({b:b});ce=cl.length=
 function mig(x){if(x.v===2)return false;Object.keys(x.weeks).forEach(function(k){x.weeks[k].forEach(function(b){b.e=Math.max(b.s+1,b.e-1)})});x.v=2;return true}
 function dd(x){var ch=false;Object.keys(x.weeks).forEach(function(k){var seen={},a=x.weeks[k].filter(function(b){var q=[b.day,b.s,b.e,b.t,b.n,b.c].join("|");if(seen[q])return false;return seen[q]=true});if(a.length!==x.weeks[k].length){x.weeks[k]=a;ch=true}});return ch}
 function base(){return document.body.classList.contains("pr")?11:22}
-function mkB(b,w){var el=document.createElement("div");el.className="b";el.style.background=b.c;el.style.color=txt(b.c);
+function mkB(b,w){var el=document.createElement("div");el.className="b";el.style.background=b.c;el.style.color=txt(b.c);el.style.setProperty("--col",b.c);
 var t=document.createElement("b");t.textContent=b.t||"(ohne Titel)";el.appendChild(t);
 var tt=document.createElement("span");tt.className="tt";tt.textContent=tm(b.s)+"–"+tm(b.e);el.appendChild(tt);
 if(b.n){var n=document.createElement("span");n.className="nn";n.textContent=b.n;el.appendChild(n)}
@@ -257,9 +261,16 @@ if(st.weeks[nk]&&st.weeks[nk].length){go(nk);return}
 var cp=(st.weeks[last]||[]).length&&confirm("Einträge der Woche "+fd(pk(last))+"–"+fd(addD(pk(last),6))+" in die neue Woche übernehmen?");
 st.weeks[nk]=cp?st.weeks[last].map(function(b){var o=Object.assign({},b);o.id=uid();return o}):[];save();go(nk)};
 $("prt").onclick=function(){window.print()};
-window.addEventListener("beforeprint",function(){var b=document.body;b.classList.add("pr");b.style.setProperty("--pz",1);render();
+try{$("bw").checked=localStorage.getItem("wp-bw")!=="0"}catch(e){}
+$("bw").onchange=function(){try{localStorage.setItem("wp-bw",this.checked?"1":"0")}catch(e){}};
+$("bk").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(st)],{type:"application/json"}));a.download="wochenplan-sicherung-"+key(new Date())+".json";a.click()};
+$("rs").onclick=function(){$("rf").click()};
+$("rf").onchange=function(){var f=this.files[0],inp=this;if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||!d.weeks)throw 0;
+if(!confirm("Die Wochen aus der Datei übernehmen? Gleiche Wochen werden ersetzt."))return;
+if(!d.v)mig(d);Object.keys(d.weeks).forEach(function(k){st.weeks[k]=d.weeks[k]});dd(st);cur="";save();pick();render()}catch(e){alert("Die Datei konnte nicht gelesen werden.")}inp.value=""};r.readAsText(f)};
+window.addEventListener("beforeprint",function(){var b=document.body;b.classList.add("pr");b.classList.toggle("bw",$("bw").checked);b.style.setProperty("--pz",1);render();
 var z=Math.min(1077/1120,740/(lo.tops[N]+96));b.style.setProperty("--pz",Math.max(.3,z).toFixed(3))});
-window.addEventListener("afterprint",function(){document.body.classList.remove("pr");document.body.style.removeProperty("--pz");render()});
+window.addEventListener("afterprint",function(){document.body.classList.remove("pr","bw");document.body.style.removeProperty("--pz");render()});
 var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){if(!dlg.open&&!drag&&!document.body.classList.contains("pr"))render()},250)});
 function mode(){document.body.classList.toggle("can",canEdit());$("lg").style.display=REMOTE?"":"none";$("lg").textContent=sess?"Abmelden":"Anmelden";setMsg("")}
 $("lg").onclick=function(){if(sess){sess=null;lset("wp-sess",null);mode();load();return}$("lerr").textContent="";$("ldlg").showModal()};
