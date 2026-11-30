@@ -77,7 +77,7 @@ body.pr .dc.today{background-color:transparent}body.pr .nl{display:none}
 <body>
 <div id="bar">
 <h1 id="ttl">Wochenplan</h1>
-<button id="prev">◀</button><select id="wsel"></select><button id="next">▶</button><button id="tod">Heute</button><button id="vw">Woche</button>
+<button id="prev">◀</button><select id="wsel"></select><button id="next">▶</button><button id="tod">Heute</button><button id="vw">Woche</button><button id="pn" style="display:none">🔔 Erinnerungen</button>
 <button id="new" class="ed pri">Neuer Wochenplan</button><button id="prt" class="ed">Drucken / PDF</button><label class="ed" style="font-size:12px"><input type="checkbox" id="bw" checked> S/W-Druck</label><button id="bk" class="ed">Sicherung</button><button id="rs" class="ed">Wiederherstellen</button><input type="file" id="rf" accept=".json,application/json" style="display:none">
 <span id="chip"></span><button id="lg">Anmelden</button>
 </div>
@@ -105,7 +105,7 @@ body.pr .dc.today{background-color:transparent}body.pr .nl{display:none}
 <div class="act"><button type="button" id="lcx">Abbrechen</button><button type="button" id="lok" class="pri">Anmelden</button></div>
 </form></dialog>
 
-<script src="config.js"></script>
+<script>document.write('<script src="config.js?t='+Date.now()+'"><\/script>')</script>
 <script>
 (function(){
 var N=60,DAYS=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"],SH=["Mo","Di","Mi","Do","Fr","Sa","So"];
@@ -309,15 +309,29 @@ window.addEventListener("afterprint",function(){document.body.classList.remove("
 var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){if(!dlg.open&&!drag&&!document.body.classList.contains("pr"))render()},250)});
 function mode(){document.body.classList.toggle("can",canEdit());document.body.classList.toggle("mob",MOB);
 var w=$("warn");w.style.display=REMOTE?"none":"block";w.textContent="Keine Datenbank verbunden: In config.js fehlen die Supabase-Werte. Änderungen vom PC erscheinen deshalb nicht auf dem Handy.";
-$("lg").style.display=(REMOTE&&!MOB)?"":"none";$("lg").textContent=sess?"Abmelden":"Anmelden";setMsg("")}
+$("lg").style.display=(REMOTE&&!MOB)?"":"none";
+var pn=$("pn");pn.style.display=(MOB&&REMOTE&&C.VAPID_PUBLIC&&"PushManager" in window&&"serviceWorker" in navigator)?"":"none";
+pn.textContent=(ls("wp-push")&&typeof Notification!=="undefined"&&Notification.permission==="granted")?"🔔 an":"🔔 Erinnerungen";$("lg").textContent=sess?"Abmelden":"Anmelden";setMsg("")}
 $("lg").onclick=function(){if(sess){sess=null;lset("wp-sess",null);mode();load();return}$("lerr").textContent="";$("ldlg").showModal()};
 $("lcx").onclick=function(){$("ldlg").close()};
 $("lok").onclick=async function(){
 try{var r=await fetch(SB+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:C.SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({email:$("em").value.trim(),password:$("pw").value})});
 if(!r.ok)throw 0;setSess(await r.json());$("pw").value="";$("ldlg").close();mode();await load();render()}catch(e){$("lerr").textContent="Anmeldung fehlgeschlagen."}};
 
+/* ---------- Erinnerungen (Web Push) ---------- */
+function b64u(x){var p="=".repeat((4-x.length%4)%4),r=atob((x+p).replace(/-/g,"+").replace(/_/g,"/")),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+async function pushSync(ask){
+try{var reg=await navigator.serviceWorker.ready;
+if(ask){var perm=await Notification.requestPermission();if(perm!=="granted"){alert("Benachrichtigungen sind blockiert. Erlaube sie in den Android-Einstellungen für die App bzw. für Chrome.");return}}
+else if(Notification.permission!=="granted")return;
+var sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(C.VAPID_PUBLIC)});
+var j=sub.toJSON(),r=await fetch(SB+"/rest/v1/push_subscriptions",{method:"POST",headers:{apikey:C.SUPABASE_KEY,"Content-Type":"application/json",Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth})});
+if(!r.ok)throw 0;lset("wp-push",1);mode();if(ask)alert("Erinnerungen sind aktiv: 15, 10 und 5 Minuten vor jedem Termin.")}
+catch(e){if(ask)alert("Die Erinnerungen konnten nicht aktiviert werden.")}}
+$("pn").onclick=function(){pushSync(true)};
+
 /* ---------- Start ---------- */
-fill();mode();pick();render();load();
+fill();mode();pick();render();load();if(MOB&&REMOTE&&C.VAPID_PUBLIC&&ls("wp-push"))pushSync(false);
 setInterval(function(){if(!dlg.open&&!drag)render()},60000);
 function poll(){if(REMOTE&&!canEdit()&&document.visibilityState==="visible")load()}
 setInterval(poll,10000);document.addEventListener("visibilitychange",poll);
