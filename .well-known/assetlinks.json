@@ -1,8 +1,18 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "de.unitopia.app",
-        "sha256_cert_fingerprints": ["E5:D6:CF:69:2B:5F:7F:0A:C8:90:6B:9C:E2:15:21:15:C3:E8:01:13:AA:EB:6E:C2:21:BF:A9:D7:38:83:15:DE"]
-      }
-    }]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "de.unitopia.app",
+      "sha256_cert_fingerprints": ["E5:D6:CF:69:2B:5F:7F:0A:C8:90:6B:9C:E2:15:21:15:C3:E8:01:13:AA:EB:6E:C2:21:BF:A9:D7:38:83:15:DE"]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.unitopia_it_service.twa",
+      "sha256_cert_fingerprints": ["FC:C4:59:B3:F8:AD:09:02:BF:41:0A:18:47:DE:BB:D6:DF:BC:8A:11:FD:2B:21:6B:57:8A:02:A6:EE:E7:58:1D"]
+    }
+  }
+]
