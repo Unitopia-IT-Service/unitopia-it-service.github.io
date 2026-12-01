@@ -321,13 +321,20 @@ if(!r.ok)throw 0;setSess(await r.json());$("pw").value="";$("ldlg").close();mode
 /* ---------- Erinnerungen (Web Push) ---------- */
 function b64u(x){var p="=".repeat((4-x.length%4)%4),r=atob((x+p).replace(/-/g,"+").replace(/_/g,"/")),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
 async function pushSync(ask){
-try{var reg=await navigator.serviceWorker.ready;
-if(ask){var perm=await Notification.requestPermission();if(perm!=="granted"){alert("Benachrichtigungen sind blockiert. Erlaube sie in den Android-Einstellungen für die App bzw. für Chrome.");return}}
+var step="Start";
+try{step="Service Worker";var reg=await navigator.serviceWorker.ready;
+if(ask){step="Berechtigung";var perm=await Notification.requestPermission();if(perm!=="granted"){alert("Benachrichtigungen sind blockiert. Erlaube sie in den Android-Einstellungen für die App bzw. für Chrome.");return}}
 else if(Notification.permission!=="granted")return;
-var sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(C.VAPID_PUBLIC)});
+step="Push-Abo";
+var key=b64u(C.VAPID_PUBLIC),sub=await reg.pushManager.getSubscription();
+if(sub){var same=false;try{var k=sub.options&&sub.options.applicationServerKey;same=!!k&&k.byteLength===key.length&&new Uint8Array(k).every(function(v,i){return v===key[i]})}catch(x){}
+if(!same){await sub.unsubscribe();sub=null}}
+if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+step="Datenbank";
 var j=sub.toJSON(),r=await fetch(SB+"/rest/v1/push_subscriptions",{method:"POST",headers:{apikey:C.SUPABASE_KEY,"Content-Type":"application/json",Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth})});
-if(!r.ok)throw 0;lset("wp-push",1);mode();if(ask)alert("Erinnerungen sind aktiv: 15, 10 und 5 Minuten vor jedem Termin.")}
-catch(e){if(ask)alert("Die Erinnerungen konnten nicht aktiviert werden.")}}
+if(!r.ok)throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,200));
+lset("wp-push",1);mode();if(ask)alert("Erinnerungen sind aktiv: 15, 10 und 5 Minuten vor jedem Termin.")}
+catch(e){if(ask)alert("Die Erinnerungen konnten nicht aktiviert werden.\n["+step+"] "+(e&&e.message?e.message:e))}}
 $("pn").onclick=function(){pushSync(true)};
 
 /* ---------- Start ---------- */
