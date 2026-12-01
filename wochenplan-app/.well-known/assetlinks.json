@@ -1,8 +1,0 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "io.github.unitopia_it_service.twa",
-        "sha256_cert_fingerprints": ["FC:C4:59:B3:F8:AD:09:02:BF:41:0A:18:47:DE:BB:D6:DF:BC:8A:11:FD:2B:21:6B:57:8A:02:A6:EE:E7:58:1D"]
-      }
-    }]
